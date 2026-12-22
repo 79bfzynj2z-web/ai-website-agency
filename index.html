@@ -1,0 +1,620 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Modern, professional websites for growing businesses.">
+  <title>Studio AI — Websites for Business</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont,
+        "Segoe UI", sans-serif;
+      background: #fafafa;
+      color: #171717;
+      line-height: 1.6;
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .container {
+      width: min(1100px, 90%);
+      margin: auto;
+    }
+
+    /* Navigation */
+
+    nav {
+      height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #eaeaea;
+    }
+
+    .logo {
+      font-size: 21px;
+      font-weight: 750;
+      letter-spacing: -1px;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 30px;
+      font-size: 14px;
+      color: #555;
+    }
+
+    .nav-links a:hover {
+      color: #000;
+    }
+
+    .nav-button {
+      background: #171717;
+      color: white;
+      padding: 11px 18px;
+      border-radius: 7px;
+      font-size: 13px;
+    }
+
+    /* Hero */
+
+    .hero {
+      padding: 115px 0 105px;
+      text-align: center;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      padding: 7px 13px;
+      background: #eeeeee;
+      border-radius: 30px;
+      font-size: 12px;
+      margin-bottom: 25px;
+      color: #444;
+    }
+
+    .hero h1 {
+      font-size: clamp(42px, 7vw, 76px);
+      line-height: 1.05;
+      letter-spacing: -4px;
+      max-width: 850px;
+      margin: auto;
+    }
+
+    .hero h1 span {
+      color: #858585;
+    }
+
+    .hero p {
+      max-width: 560px;
+      margin: 25px auto;
+      color: #666;
+      font-size: 17px;
+    }
+
+    .primary-button {
+      display: inline-block;
+      padding: 15px 24px;
+      background: #171717;
+      color: white;
+      border-radius: 8px;
+      margin-top: 12px;
+      transition: 0.2s;
+    }
+
+    .primary-button:hover {
+      background: #444;
+      transform: translateY(-2px);
+    }
+
+    /* Sections */
+
+    section {
+      padding: 85px 0;
+    }
+
+    .section-heading {
+      margin-bottom: 35px;
+    }
+
+    .section-heading h2 {
+      font-size: 35px;
+      letter-spacing: -1.5px;
+    }
+
+    .section-heading p {
+      color: #777;
+      margin-top: 8px;
+    }
+
+    /* Work */
+
+    .work-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .work-card {
+      background: white;
+      border: 1px solid #eaeaea;
+      border-radius: 12px;
+      overflow: hidden;
+      transition: 0.2s;
+    }
+
+    .work-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 10px 30px #0000000c;
+    }
+
+    .work-preview {
+      height: 190px;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .cafe {
+      background: #e9dfd0;
+      color: #48372c;
+    }
+
+    .restaurant {
+      background: #222;
+      color: white;
+    }
+
+    .business {
+      background: #dce6e9;
+      color: #253b43;
+    }
+
+    .preview-text h3 {
+      font-size: 26px;
+      line-height: 1.2;
+    }
+
+    .preview-text p {
+      font-size: 11px;
+      margin-top: 8px;
+      letter-spacing: 2px;
+    }
+
+    .work-info {
+      padding: 18px;
+    }
+
+    .work-info h3 {
+      font-size: 17px;
+    }
+
+    .work-info p {
+      font-size: 13px;
+      color: #777;
+      margin-top: 5px;
+    }
+
+    /* Services */
+
+    .services {
+      background: #f0f0f0;
+    }
+
+    .service-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .service-card {
+      background: white;
+      padding: 27px;
+      border-radius: 10px;
+      border: 1px solid #e8e8e8;
+    }
+
+    .service-card .number {
+      color: #999;
+      font-size: 13px;
+    }
+
+    .service-card h3 {
+      margin: 15px 0 8px;
+      font-size: 19px;
+    }
+
+    .service-card p {
+      color: #777;
+      font-size: 14px;
+    }
+
+    /* Process */
+
+    .process-list {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 30px;
+    }
+
+    .process-item h3 {
+      margin: 12px 0 6px;
+    }
+
+    .process-item p {
+      color: #777;
+      font-size: 14px;
+    }
+
+    /* Contact */
+
+    .contact {
+      background: #171717;
+      color: white;
+      text-align: center;
+    }
+
+    .contact h2 {
+      font-size: 42px;
+      letter-spacing: -2px;
+    }
+
+    .contact p {
+      color: #aaa;
+      margin: 12px auto 25px;
+      max-width: 500px;
+    }
+
+    .contact form {
+      max-width: 470px;
+      margin: auto;
+      display: grid;
+      gap: 12px;
+    }
+
+    .contact input,
+    .contact textarea {
+      width: 100%;
+      padding: 14px;
+      border: 1px solid #444;
+      background: #252525;
+      color: white;
+      border-radius: 7px;
+      font: inherit;
+    }
+
+    .contact textarea {
+      min-height: 110px;
+      resize: vertical;
+    }
+
+    .contact button {
+      padding: 14px;
+      background: white;
+      color: #171717;
+      border: none;
+      border-radius: 7px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .contact button:hover {
+      background: #ddd;
+    }
+
+    footer {
+      padding: 25px 0;
+      text-align: center;
+      color: #888;
+      font-size: 12px;
+      background: #111;
+    }
+
+    /* Mobile */
+
+    @media (max-width: 700px) {
+      .nav-links {
+        display: none;
+      }
+
+      .hero {
+        padding: 85px 0;
+      }
+
+      .hero h1 {
+        letter-spacing: -2px;
+      }
+
+      .work-grid,
+      .service-grid,
+      .process-list {
+        grid-template-columns: 1fr;
+      }
+
+      .section-heading h2 {
+        font-size: 29px;
+      }
+
+      .contact h2 {
+        font-size: 34px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header class="container">
+    <nav>
+      <a href="#" class="logo">STUDIO AI.</a>
+
+      <div class="nav-links">
+        <a href="#work">Our work</a>
+        <a href="#services">Services</a>
+        <a href="#process">Process</a>
+      </div>
+
+      <a href="#contact" class="nav-button">Get started</a>
+    </nav>
+  </header>
+
+  <main>
+
+    <!-- HERO -->
+
+    <section class="hero container">
+      <span class="eyebrow">MODERN WEBSITES. SMARTER DEVELOPMENT.</span>
+
+      <h1>
+        Your business deserves
+        <span>a better website.</span>
+      </h1>
+
+      <p>
+        We help businesses build modern, professional
+        websites with AI-assisted development and
+        thoughtful design.
+      </p>
+
+      <a href="#contact" class="primary-button">
+        Build your website →
+      </a>
+    </section>
+
+    <!-- WORK -->
+
+    <section id="work" class="container">
+      <div class="section-heading">
+        <h2>Designed for business.</h2>
+        <p>Explore our sample website concepts.</p>
+      </div>
+
+      <div class="work-grid">
+
+        <article class="work-card">
+          <div class="work-preview cafe">
+            <div class="preview-text">
+              <h3>Morning Ritual</h3>
+              <p>COFFEE · COMMUNITY · CULTURE</p>
+            </div>
+          </div>
+          <div class="work-info">
+            <h3>Café websites</h3>
+            <p>Warm, welcoming digital experiences.</p>
+          </div>
+        </article>
+
+        <article class="work-card">
+          <div class="work-preview restaurant">
+            <div class="preview-text">
+              <h3>UMI</h3>
+              <p>JAPANESE DINING</p>
+            </div>
+          </div>
+          <div class="work-info">
+            <h3>Restaurant websites</h3>
+            <p>Beautiful menus and restaurant information.</p>
+          </div>
+        </article>
+
+        <article class="work-card">
+          <div class="work-preview business">
+            <div class="preview-text">
+              <h3>North Studio</h3>
+              <p>DESIGN · CREATE · GROW</p>
+            </div>
+          </div>
+          <div class="work-info">
+            <h3>Business websites</h3>
+            <p>Professional websites for growing brands.</p>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- SERVICES -->
+
+    <section id="services" class="services">
+      <div class="container">
+        <div class="section-heading">
+          <h2>What we offer.</h2>
+          <p>Everything needed for a strong online presence.</p>
+        </div>
+
+        <div class="service-grid">
+
+          <article class="service-card">
+            <span class="number">01 / DESIGN</span>
+            <h3>Website design</h3>
+            <p>
+              Modern layouts designed around your
+              business and customers.
+            </p>
+          </article>
+
+          <article class="service-card">
+            <span class="number">02 / DEVELOPMENT</span>
+            <h3>Website development</h3>
+            <p>
+              Responsive websites that work across
+              phones, tablets and computers.
+            </p>
+          </article>
+
+          <article class="service-card">
+            <span class="number">03 / CUSTOM</span>
+            <h3>Custom features</h3>
+            <p>
+              Contact forms, menus, booking features
+              and other useful tools.
+            </p>
+          </article>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- PROCESS -->
+
+    <section id="process" class="container">
+      <div class="section-heading">
+        <h2>Simple from start to finish.</h2>
+        <p>A straightforward process for every project.</p>
+      </div>
+
+      <div class="process-list">
+
+        <article class="process-item">
+          <span class="number">STEP 01</span>
+          <h3>Tell us your idea.</h3>
+          <p>
+            Share your business details and
+            what you want your website to achieve.
+          </p>
+        </article>
+
+        <article class="process-item">
+          <span class="number">STEP 02</span>
+          <h3>We build your website.</h3>
+          <p>
+            We create a design and develop
+            a website around your needs.
+          </p>
+        </article>
+
+        <article class="process-item">
+          <span class="number">STEP 03</span>
+          <h3>Review and launch.</h3>
+          <p>
+            Review the result, request changes
+            and approve the finished website.
+          </p>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+
+    <section id="contact" class="contact">
+      <div class="container">
+        <h2>Let's build something.</h2>
+
+        <p>
+          Tell us about your business and
+          the website you have in mind.
+        </p>
+
+        <form id="contactForm">
+          <input
+            type="text"
+            id="name"
+            placeholder="Your name"
+            required
+          >
+
+          <input
+            type="text"
+            id="business"
+            placeholder="Business name"
+            required
+          >
+
+          <input
+            type="email"
+            id="email"
+            placeholder="Your email"
+            required
+          >
+
+          <textarea
+            id="message"
+            placeholder="Tell us about your website..."
+            required
+          ></textarea>
+
+          <button type="submit">
+            Send enquiry →
+          </button>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    © 2026 Studio AI. All rights reserved.
+  </footer>
+
+  <script>
+    const form = document.getElementById("contactForm");
+
+    form.addEventListener("submit", function(event) {
+      event.preventDefault();
+
+      const name = document.getElementById("name").value;
+      const business = document.getElementById("business").value;
+      const email = document.getElementById("email").value;
+      const message = document.getElementById("message").value;
+
+      const subject = encodeURIComponent(
+        "New website enquiry: " + business
+      );
+
+      const body = encodeURIComponent(
+        "Name: " + name +
+        "\nBusiness: " + business +
+        "\nEmail: " + email +
+        "\n\nProject details:\n" + message
+      );
+
+      // Replace this with your actual business email.
+      const agencyEmail = "your-email@example.com";
+
+      window.location.href =
+        "mailto:" + agencyEmail +
+        "?subject=" + subject +
+        "&body=" + body;
+    });
+  </script>
+
+</body>
+</html>
