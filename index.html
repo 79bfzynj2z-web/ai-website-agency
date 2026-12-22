@@ -282,13 +282,13 @@
           <h2 class="section-title" id="contact-title">Have a good one in mind?</h2>
           <p class="contact-intro">Tell us a little about your business and what you’re hoping to build. We’ll take it from there.</p>
         </div>
-        <form class="contact-form" id="contactForm" novalidate>
+        <form class="contact-form" id="contactForm" action="https://formspree.io/f/xbgypjdb" method="POST" novalidate>
           <div class="field"><label for="name">Your name</label><input id="name" name="name" type="text" autocomplete="name" placeholder="Jane Smith" minlength="2" maxlength="80" required></div>
           <div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" placeholder="jane@business.com" maxlength="254" required></div>
           <div class="field"><label for="business">Business name <span aria-hidden="true">(optional)</span></label><input id="business" name="business" type="text" autocomplete="organization" placeholder="Your business" maxlength="100"></div>
           <div class="field"><label for="message">What do you have in mind?</label><textarea id="message" name="message" placeholder="A few details about your project..." minlength="10" maxlength="2000" required></textarea></div>
           <button class="button" type="submit">Check your enquiry <span aria-hidden="true">↗</span></button>
-          <p class="form-note">This demo form validates your details in your browser, but does not send or save them. To receive enquiries, connect a backend or email service.</p>
+          <p class="form-note">Your enquiry will be sent securely. We’ll be in touch soon.</p>
           <p class="form-status" id="formStatus" role="status" aria-live="polite"></p>
         </form>
       </div>
@@ -341,8 +341,8 @@
         revealItems.forEach((item) => item.classList.add('is-visible'));
       }
 
-      // Client-side validation only: no submission, storage, or network request is performed.
-      form.addEventListener('submit', (event) => {
+      // Validate before sending the enquiry to Formspree.
+      form.addEventListener('submit', async (event) => {
         event.preventDefault();
         status.textContent = '';
         const fields = [
@@ -362,7 +362,23 @@
           invalid.input.focus();
           return;
         }
-        status.textContent = 'Your details look good. This demo does not send or save your enquiry; a backend or email service must be connected to receive it.';
+        const submitButton = form.querySelector('button[type="submit"]');
+        submitButton.disabled = true;
+        status.textContent = 'Sending your enquiry...';
+        try {
+          const response = await fetch(form.action, {
+            method: form.method,
+            body: new FormData(form),
+            headers: { Accept: 'application/json' }
+          });
+          if (!response.ok) throw new Error('Form submission failed');
+          status.textContent = 'Thanks for your enquiry. We’ll be in touch soon.';
+          form.reset();
+        } catch {
+          status.textContent = 'Sorry, your enquiry could not be sent. Please try again.';
+        } finally {
+          submitButton.disabled = false;
+        }
       });
       document.getElementById('year').textContent = new Date().getFullYear();
     })();
