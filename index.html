@@ -110,6 +110,55 @@
     .process-card h3 { margin: 17px 0 8px; font-size: 20px; font-weight: 620; letter-spacing: -.7px; }
     .process-card p { max-width: 290px; margin-bottom: 0; color: var(--muted); font-size: 13px; }
 
+    .sample-builder-section { background: #eeefeb; }
+    .sample-builder-section .section-top { align-items: end; }
+    .sample-prototype-tag { display: inline-flex; align-items: center; gap: 7px; margin-bottom: 12px; padding: 6px 10px; border: 1px solid #dfe1d9; border-radius: 999px; background: rgb(255 255 255 / 70%); color: #55574f; font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; }
+    .sample-prototype-tag::before { width: 7px; height: 7px; border-radius: 50%; background: #91c83c; content: ""; }
+    .sample-builder-grid { display: grid; grid-template-columns: minmax(270px, .78fr) minmax(0, 1.22fr); gap: 22px; align-items: start; }
+    .sample-brief, .sample-preview-card { min-width: 0; padding: clamp(20px, 3vw, 30px); border: 1px solid #e2e3dd; border-radius: var(--radius); background: var(--white); }
+    .sample-brief { display: grid; gap: 15px; }
+    .sample-brief .field label { color: #41433d; }
+    .sample-brief .field input, .sample-brief .field textarea, .sample-brief .field select { width: 100%; min-height: 45px; padding: 11px 13px; border: 1px solid #dfe0da; border-radius: 10px; background: #fbfbfa; color: var(--ink); font-size: 13px; }
+    .sample-brief .field input::placeholder, .sample-brief .field textarea::placeholder { color: #92948c; }
+    .sample-brief .field input:focus, .sample-brief .field textarea:focus, .sample-brief .field select:focus { border-color: #91b94b; outline: 3px solid rgb(145 185 75 / 16%); }
+    .sample-brief .field textarea { min-height: 95px; resize: vertical; }
+    .sample-brief .button { width: 100%; margin-top: 2px; cursor: pointer; }
+    .sample-builder-note { margin: 0; color: #777970; font-size: 11px; line-height: 1.65; }
+    .sample-preview-card { display: grid; gap: 13px; }
+    .sample-preview-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .sample-preview-heading h3 { margin: 0; font-size: 14px; letter-spacing: -.2px; }
+    .sample-countdown { color: #686a63; font-variant-numeric: tabular-nums; font-size: 11px; font-weight: 650; white-space: nowrap; }
+    .sample-preview-window { position: relative; min-height: 390px; display: grid; overflow: hidden; place-items: center; border: 1px solid #e5e6e1; border-radius: 15px; background: #f5f5f1; isolation: isolate; }
+    .sample-preview-placeholder { max-width: 300px; padding: 25px; color: #73756f; text-align: center; }
+    .sample-preview-placeholder strong { display: block; margin-bottom: 7px; color: #30312d; font-size: 15px; }
+    .sample-preview-placeholder p { margin: 0; font-size: 12px; }
+    .preview-site { --preview-bg: #f1eee7; --preview-ink: #38362f; --preview-muted: #777268; --preview-accent: #d3b88a; --preview-card: rgb(255 255 255 / 78%); position: relative; width: 100%; min-height: 390px; padding: 20px clamp(18px, 4vw, 42px); overflow: hidden; background: var(--preview-bg); color: var(--preview-ink); }
+    .sample-preview-shell[data-style="bold"] .preview-site { --preview-bg: #262a25; --preview-ink: #f5f3ed; --preview-muted: #c1c3ba; --preview-accent: #c9f36a; --preview-card: #353a32; }
+    .sample-preview-shell[data-style="minimal"] .preview-site { --preview-bg: #f7f7f5; --preview-ink: #22231f; --preview-muted: #7d7e78; --preview-accent: #bbc9b8; --preview-card: #fff; }
+    .preview-site-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 13px; border-bottom: 1px solid color-mix(in srgb, var(--preview-ink) 15%, transparent); }
+    .preview-site-name { overflow: hidden; font-size: 11px; font-weight: 750; letter-spacing: .4px; text-overflow: ellipsis; white-space: nowrap; }
+    .preview-site-links { color: var(--preview-muted); font-size: 8px; white-space: nowrap; }
+    .preview-site-hero { position: relative; max-width: 540px; padding: 45px 0 23px; }
+    .preview-kicker { margin-bottom: 11px; color: var(--preview-muted); font-size: 8px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; }
+    .preview-headline { max-width: 420px; margin: 0 0 10px; font-family: Georgia, serif; font-size: clamp(32px, 5vw, 55px); font-weight: 500; line-height: 1; letter-spacing: -2px; overflow-wrap: anywhere; }
+    .preview-description { max-width: 370px; margin-bottom: 16px; color: var(--preview-muted); font-size: 10px; line-height: 1.65; }
+    .preview-cta { display: inline-flex; padding: 8px 13px; border-radius: 99px; background: var(--preview-ink); color: var(--preview-bg); font-size: 8px; font-weight: 700; }
+    .preview-decoration { position: absolute; right: -15px; bottom: 17px; width: 116px; height: 116px; border: 1px solid color-mix(in srgb, var(--preview-ink) 18%, transparent); border-radius: 50%; box-shadow: 0 0 0 17px color-mix(in srgb, var(--preview-accent) 22%, transparent), 0 0 0 35px color-mix(in srgb, var(--preview-accent) 12%, transparent); pointer-events: none; }
+    .preview-feature-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+    .preview-feature { min-height: 58px; display: flex; align-items: end; padding: 10px; border-radius: 8px; background: var(--preview-card); color: var(--preview-muted); font-size: 8px; font-weight: 650; }
+    .preview-watermark { position: absolute; z-index: 3; inset: 0; display: grid; overflow: hidden; place-items: center; pointer-events: none; }
+    .preview-watermark[hidden], .preview-expired[hidden] { display: none; }
+    .preview-watermark span { width: 145%; padding: 8px 0; transform: rotate(-22deg); border-block: 1px solid rgb(28 34 25 / 25%); background: rgb(255 255 255 / 12%); color: rgb(26 33 23 / 40%); font-size: clamp(15px, 2.4vw, 25px); font-weight: 850; letter-spacing: .17em; line-height: 1.2; text-align: center; white-space: nowrap; }
+    .sample-preview-shell[data-style="bold"] .preview-watermark span { border-color: rgb(255 255 255 / 35%); background: rgb(20 22 19 / 20%); color: rgb(255 255 255 / 55%); }
+    .preview-expired { position: absolute; z-index: 5; inset: 0; display: grid; place-content: center; justify-items: center; gap: 7px; padding: 25px; background: rgb(247 247 245 / 94%); color: var(--ink); text-align: center; }
+    .preview-expired strong { font-size: 19px; letter-spacing: -.5px; }
+    .preview-expired p { max-width: 280px; margin: 0; color: var(--muted); font-size: 12px; }
+    .sample-preview-actions { display: grid; gap: 8px; }
+    .sample-preview-actions .button { width: 100%; cursor: pointer; }
+    .sample-preview-actions .button:disabled, .sample-brief .button:disabled { cursor: wait; opacity: .58; transform: none; }
+    .sample-enquiry-status, .sample-status { min-height: 20px; margin: 0; color: #55574f; font-size: 12px; }
+    .sample-technical-note { margin: 0; padding: 13px 15px; border-left: 2px solid #c9f36a; border-radius: 0 8px 8px 0; background: #f7f7f5; color: #686a63; font-size: 11px; line-height: 1.65; }
+
     .contact-section { padding-top: 36px; }
     .contact-panel { display: grid; grid-template-columns: 1fr .9fr; gap: 50px; padding: clamp(28px, 6vw, 66px); border-radius: 28px; background: var(--ink); color: var(--white); }
     .contact-panel .section-label { color: #b4b6ab; }
@@ -146,6 +195,10 @@
       .work-meta-head { align-items: start; flex-direction: column; gap: 4px; }
       .service-card { padding: 21px; }
       .contact-panel { gap: 32px; }
+      .sample-builder-grid { grid-template-columns: minmax(240px, .85fr) minmax(0, 1.15fr); gap: 14px; }
+      .sample-preview-window, .preview-site { min-height: 360px; }
+      .preview-site { padding-inline: 20px; }
+      .preview-site-hero { padding-top: 38px; }
     }
     @media (max-width: 640px) {
       .wrap { width: calc(100% - 40px); }
@@ -180,6 +233,16 @@
       .contact-panel { grid-template-columns: 1fr; gap: 28px; padding: 29px 22px; border-radius: 22px; }
       .contact-panel .section-title { font-size: 38px; }
       .contact-intro { margin-top: 13px; font-size: 13px; }
+      .sample-builder-section .section-top { align-items: start; }
+      .sample-builder-grid { grid-template-columns: 1fr; gap: 14px; }
+      .sample-brief, .sample-preview-card { padding: 20px; }
+      .sample-preview-window, .preview-site { min-height: 350px; }
+      .preview-site { padding: 17px; }
+      .preview-site-hero { padding-top: 43px; }
+      .preview-decoration { right: -35px; width: 90px; height: 90px; }
+      .preview-feature-row { gap: 6px; }
+      .preview-feature { min-height: 52px; padding: 7px; font-size: 7px; }
+      .sample-preview-heading { align-items: start; flex-direction: column; gap: 3px; }
       .footer-inner { align-items: start; flex-direction: column; gap: 14px; }
     }
     @media (max-width: 370px) {
@@ -197,6 +260,7 @@
       <a class="brand" href="#home" aria-label="Studio AI home"><span class="brand-mark" aria-hidden="true">✳</span> studio ai</a>
       <div class="nav-links" id="navLinks">
         <a href="#work">Selected work</a>
+        <a href="#sample-builder">Build a sample</a>
         <a href="#services">Services</a>
         <a href="#process">How it works</a>
         <a href="#contact">Contact</a>
@@ -219,6 +283,88 @@
           <a class="button button-light" href="#work">Explore concepts <span aria-hidden="true">↓</span></a>
         </div>
         <div class="hero-note"><span class="note-line" aria-hidden="true"></span> Thoughtful by design. Built around your business.</div>
+      </div>
+    </section>
+
+    <section class="section sample-builder-section" id="sample-builder" aria-labelledby="sample-builder-title">
+      <div class="wrap">
+        <div class="section-top reveal">
+          <div>
+            <span class="sample-prototype-tag">Template-based prototype</span>
+            <p class="section-label">A first look at your website</p>
+            <h2 class="section-title" id="sample-builder-title">Your business,<br>in a new light.</h2>
+          </div>
+          <p class="section-description">Share a few details to preview a direction for your business. Adjust your brief and generate as many fresh three-minute previews as you need.</p>
+        </div>
+        <div class="sample-builder-grid">
+          <form class="sample-brief" id="sampleForm" novalidate>
+            <div class="field">
+              <label for="sampleBusiness">Business name</label>
+              <input id="sampleBusiness" name="business_name" type="text" autocomplete="organization" placeholder="e.g. Northline Coffee" minlength="2" maxlength="100" required>
+            </div>
+            <div class="field">
+              <label for="sampleType">Business type</label>
+              <input id="sampleType" name="business_type" type="text" placeholder="e.g. Neighborhood coffee shop" maxlength="100" required>
+            </div>
+            <div class="field">
+              <label for="sampleDescription">A little about your business</label>
+              <textarea id="sampleDescription" name="description" placeholder="What do you offer, and what would you like customers to know?" minlength="10" maxlength="500" required></textarea>
+            </div>
+            <div class="field">
+              <label for="sampleStyle">Design preference</label>
+              <select id="sampleStyle" name="design_preference" required>
+                <option value="natural">Warm &amp; natural</option>
+                <option value="bold">Bold &amp; modern</option>
+                <option value="minimal">Calm &amp; minimal</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="sampleEmail">Email address</label>
+              <input id="sampleEmail" name="email" type="email" autocomplete="email" placeholder="you@business.com" maxlength="254" required>
+            </div>
+            <button class="button" id="generateSample" type="submit">Generate Sample Preview <span aria-hidden="true">↗</span></button>
+            <p class="sample-builder-note">Prototype only: this preview is assembled in your browser from a reusable design template. It is not AI-generated, and there is no charge.</p>
+            <p class="sample-status" id="sampleStatus" role="status" aria-live="polite"></p>
+          </form>
+
+          <section class="sample-preview-card sample-preview-shell" id="samplePreviewShell" data-style="natural" aria-labelledby="sample-preview-title">
+            <div class="sample-preview-heading">
+              <h3 id="sample-preview-title">Your sample preview</h3>
+              <span class="sample-countdown" id="sampleCountdown">A preview lasts 3 minutes</span>
+            </div>
+            <div class="sample-preview-window" id="samplePreviewWindow">
+              <div class="sample-preview-placeholder" id="samplePlaceholder">
+                <strong>Your starting point</strong>
+                <p>Fill in your brief and generate a sample to see your business take shape.</p>
+              </div>
+              <div class="preview-site" id="sampleRendered" hidden>
+                <div class="preview-site-bar"><span class="preview-site-name" id="previewBusinessName"></span><span class="preview-site-links" aria-hidden="true">ABOUT　 SERVICES　 CONTACT</span></div>
+                <div class="preview-site-hero">
+                  <p class="preview-kicker" id="previewBusinessType"></p>
+                  <h4 class="preview-headline" id="previewHeadline"></h4>
+                  <p class="preview-description" id="previewDescription"></p>
+                  <span class="preview-cta" id="previewCta"></span>
+                  <span class="preview-decoration" aria-hidden="true"></span>
+                </div>
+                <div class="preview-feature-row" aria-hidden="true">
+                  <div class="preview-feature">Made with care</div>
+                  <div class="preview-feature">A local favorite</div>
+                  <div class="preview-feature">Here for you</div>
+                </div>
+              </div>
+              <div class="preview-watermark" id="previewWatermark" aria-hidden="true" hidden><span>STUDIO AI — SAMPLE</span></div>
+              <div class="preview-expired" id="previewExpired" hidden>
+                <strong>Preview time has ended</strong>
+                <p>Edit your brief and generate another sample for a fresh three-minute window.</p>
+              </div>
+            </div>
+            <div class="sample-preview-actions">
+              <button class="button button-light" id="sampleEnquiry" type="button" disabled>I’m interested — send enquiry <span aria-hidden="true">↗</span></button>
+              <p class="sample-enquiry-status" id="sampleEnquiryStatus" role="status" aria-live="polite"></p>
+            </div>
+            <p class="sample-technical-note"><strong>How this prototype works:</strong> GitHub Pages serves static files, so this sample uses a local template rather than AI. Real AI website generation needs a hosted backend to securely connect an AI model API, validate and rate-limit requests, and store or deliver generated sites. API keys must stay on that server—not in browser code.</p>
+          </section>
+        </div>
       </div>
     </section>
 
@@ -340,6 +486,130 @@
       } else {
         revealItems.forEach((item) => item.classList.add('is-visible'));
       }
+
+      const sampleForm = document.getElementById('sampleForm');
+      const sampleStatus = document.getElementById('sampleStatus');
+      const sampleEnquiryStatus = document.getElementById('sampleEnquiryStatus');
+      const sampleCountdown = document.getElementById('sampleCountdown');
+      const samplePreviewShell = document.getElementById('samplePreviewShell');
+      const samplePreview = document.getElementById('sampleRendered');
+      const samplePlaceholder = document.getElementById('samplePlaceholder');
+      const previewWatermark = document.getElementById('previewWatermark');
+      const previewExpired = document.getElementById('previewExpired');
+      const generateButton = document.getElementById('generateSample');
+      const sampleEnquiryButton = document.getElementById('sampleEnquiry');
+      let activeBrief = null;
+      let previewExpiresAt = 0;
+      let countdownTimer = null;
+
+      const readBrief = () => ({
+        businessName: document.getElementById('sampleBusiness').value.trim(),
+        businessType: document.getElementById('sampleType').value.trim(),
+        description: document.getElementById('sampleDescription').value.trim(),
+        designPreference: document.getElementById('sampleStyle').value,
+        email: document.getElementById('sampleEmail').value.trim()
+      });
+
+      const briefIsValid = () => {
+        const fields = [
+          { input: document.getElementById('sampleBusiness'), message: 'Enter a business name with at least 2 characters.' },
+          { input: document.getElementById('sampleType'), message: 'Enter your business type.' },
+          { input: document.getElementById('sampleDescription'), message: 'Tell us a little more about your business (at least 10 characters).' },
+          { input: document.getElementById('sampleStyle'), message: 'Choose a design preference.' },
+          { input: document.getElementById('sampleEmail'), message: 'Enter a valid email address.' }
+        ];
+        for (const field of fields) {
+          field.input.setCustomValidity('');
+          const value = field.input.value.trim();
+          const tooShort = (field.input.id === 'sampleBusiness' && value.length < 2)
+            || (field.input.id === 'sampleDescription' && value.length < 10);
+          if (!value || tooShort || !field.input.checkValidity()) {
+            field.input.setCustomValidity(field.message);
+            sampleStatus.textContent = field.message;
+            field.input.reportValidity();
+            field.input.focus();
+            return false;
+          }
+        }
+        return true;
+      };
+
+      const updateCountdown = () => {
+        const secondsRemaining = Math.ceil((previewExpiresAt - Date.now()) / 1000);
+        if (secondsRemaining <= 0) {
+          window.clearInterval(countdownTimer);
+          countdownTimer = null;
+          sampleCountdown.textContent = 'Preview ended';
+          previewExpired.hidden = false;
+          sampleEnquiryButton.disabled = true;
+          sampleStatus.textContent = 'Preview time has ended. Edit your brief and generate another sample to continue.';
+          return;
+        }
+        const minutes = Math.floor(secondsRemaining / 60);
+        const seconds = String(secondsRemaining % 60).padStart(2, '0');
+        sampleCountdown.textContent = `Time remaining: ${minutes}:${seconds}`;
+      };
+
+      sampleForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        sampleStatus.textContent = '';
+        sampleEnquiryStatus.textContent = '';
+        if (!briefIsValid()) return;
+
+        activeBrief = readBrief();
+        samplePreviewShell.dataset.style = activeBrief.designPreference;
+        document.getElementById('previewBusinessName').textContent = activeBrief.businessName;
+        document.getElementById('previewBusinessType').textContent = activeBrief.businessType;
+        document.getElementById('previewHeadline').textContent = 'A little more of what you love.';
+        document.getElementById('previewDescription').textContent = activeBrief.description;
+        document.getElementById('previewCta').textContent = `Discover ${activeBrief.businessType}`;
+        samplePreview.hidden = false;
+        samplePlaceholder.hidden = true;
+        previewWatermark.hidden = false;
+        previewExpired.hidden = true;
+        sampleEnquiryButton.disabled = false;
+        previewExpiresAt = Date.now() + 3 * 60 * 1000;
+        window.clearInterval(countdownTimer);
+        updateCountdown();
+        countdownTimer = window.setInterval(updateCountdown, 1000);
+        sampleStatus.textContent = 'Your template-based sample is ready. This preview will be available for 3 minutes.';
+      });
+
+      sampleEnquiryButton.addEventListener('click', async () => {
+        sampleEnquiryStatus.textContent = '';
+        if (!activeBrief || previewExpiresAt <= Date.now()) {
+          sampleEnquiryStatus.textContent = 'Generate a fresh sample preview before sending an enquiry.';
+          return;
+        }
+        const latestBrief = readBrief();
+        if (Object.keys(activeBrief).some((key) => activeBrief[key] !== latestBrief[key])) {
+          sampleEnquiryStatus.textContent = 'Your brief has changed. Generate a new preview to send the updated details.';
+          generateButton.focus();
+          return;
+        }
+
+        sampleEnquiryButton.disabled = true;
+        sampleEnquiryStatus.textContent = 'Sending your enquiry...';
+        const enquiry = new FormData();
+        enquiry.append('business_name', activeBrief.businessName);
+        enquiry.append('business_type', activeBrief.businessType);
+        enquiry.append('description', activeBrief.description);
+        enquiry.append('design_preference', activeBrief.designPreference);
+        enquiry.append('email', activeBrief.email);
+        enquiry.append('_subject', `Website sample enquiry: ${activeBrief.businessName}`);
+        try {
+          const response = await fetch('https://formspree.io/f/xbgypjdb', {
+            method: 'POST',
+            body: enquiry,
+            headers: { Accept: 'application/json' }
+          });
+          if (!response.ok) throw new Error('Enquiry submission failed');
+          sampleEnquiryStatus.textContent = 'Your enquiry was sent. There is no charge, and no purchase has been made.';
+        } catch {
+          sampleEnquiryStatus.textContent = 'Sorry, your enquiry could not be sent. Please try again.';
+          sampleEnquiryButton.disabled = false;
+        }
+      });
 
       // Validate before sending the enquiry to Formspree.
       form.addEventListener('submit', async (event) => {
