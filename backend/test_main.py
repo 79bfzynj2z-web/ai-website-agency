@@ -40,6 +40,17 @@ VALID_PROVIDER_CONTENT = json.dumps(
 )
 
 
+def valid_output_data(**changes):
+    output = {
+        "title": "PRIVATE_OUTPUT_MARKER",
+        "html": "<main><h1>PRIVATE_OUTPUT_MARKER</h1></main>",
+        "css": "main { color: #222; }",
+        "js": "",
+    }
+    output.update(changes)
+    return output
+
+
 class MockGroqClient:
     def __init__(self, response=None, error=None):
         self.response = response
@@ -172,12 +183,14 @@ def test_api_generate_reports_missing_groq_key_without_calling_provider(
         (
             MockGroqClient(response=provider_response(body={"choices": []})),
             502,
-            "stage=response_extraction error_type=IndexError",
+            "stage=response_extraction "
+            "validation_reason=provider_response_shape_invalid error_type=IndexError",
         ),
         (
             MockGroqClient(response=provider_response(content=None)),
             502,
-            "stage=response_extraction error_type=TypeError",
+            "stage=response_extraction "
+            "validation_reason=provider_response_shape_invalid error_type=TypeError",
         ),
         (
             MockGroqClient(
@@ -188,12 +201,15 @@ def test_api_generate_reports_missing_groq_key_without_calling_provider(
                 )
             ),
             502,
-            "stage=provider_json_decode error_type=JSONDecodeError",
+            "stage=provider_json_decode "
+            "validation_reason=provider_response_invalid_json "
+            "error_type=JSONDecodeError",
         ),
         (
             MockGroqClient(response=provider_response(content="not JSON")),
             502,
-            "stage=model_json_parse error_type=ValueError",
+            "stage=model_json_parse "
+            "validation_reason=model_content_invalid_json error_type=ValueError",
         ),
         (
             MockGroqClient(
@@ -202,7 +218,8 @@ def test_api_generate_reports_missing_groq_key_without_calling_provider(
                 )
             ),
             502,
-            "stage=generation_output_validation error_type=ValidationError",
+            "stage=generation_output_validation "
+            "validation_reason=output_schema_invalid error_type=ValidationError",
         ),
         (
             MockGroqClient(
@@ -211,7 +228,9 @@ def test_api_generate_reports_missing_groq_key_without_calling_provider(
                 )
             ),
             502,
-            "stage=generation_output_validation error_type=ValueError",
+            "stage=generation_output_validation "
+            "validation_reason=output_missing_required_content "
+            "error_type=GenerationOutputValidationError",
         ),
     ],
 )
@@ -229,6 +248,97 @@ def test_api_generate_logs_safe_provider_failure_details(
     assert "synthetic upstream detail" not in response.text
     assert "synthetic upstream detail" not in caplog.text
     assert "synthetic transport detail" not in caplog.text
+    assert "test-key-not-a-secret" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("output_changes", "reason_code", "max_output_chars"),
+    [
+        ({"title": " "}, "output_missing_required_content", 60000),
+        (
+            {"css": "x" * 80},
+            "output_combined_size_limit",
+            100,
+        ),
+        (
+            {"html": "<html><main><h1>PRIVATE_OUTPUT_MARKER</h1></main></html>"},
+            "html_document_wrapper",
+            60000,
+        ),
+        (
+            {"html": "<section><h1>PRIVATE_OUTPUT_MARKER</h1></section>"},
+            "html_missing_main_or_h1",
+            60000,
+        ),
+        (
+            {
+                "html": "<main><h1>PRIVATE_OUTPUT_MARKER</h1>"
+                "<form></form></main>"
+            },
+            "html_disallowed_markup_or_attribute",
+            60000,
+        ),
+        (
+            {"css": "@import url('https://private.example/style.css');"},
+            "css_external_import",
+            60000,
+        ),
+        (
+            {"js": "fetch('https://private.example/');"},
+            "js_disallowed_operation",
+            60000,
+        ),
+        (
+            {
+                "html": '<main><h1 id="duplicate">PRIVATE_OUTPUT_MARKER</h1>'
+                '<p id="duplicate">Content</p></main>'
+            },
+            "html_duplicate_ids",
+            60000,
+        ),
+        (
+            {
+                "html": '<main><h1>PRIVATE_OUTPUT_MARKER</h1>'
+                '<a href="#missing">Link</a></main>'
+            },
+            "html_broken_fragment_link",
+            60000,
+        ),
+        (
+            {
+                "html": "<main><h1>PRIVATE_OUTPUT_MARKER</h1>"
+                "<p>api_key=PRIVATE_OUTPUT_MARKER</p></main>"
+            },
+            "output_suspicious_secret",
+            60000,
+        ),
+    ],
+)
+def test_output_rejections_log_fixed_reason_codes(
+    output_changes, reason_code, max_output_chars, caplog, allow_generation
+):
+    content = json.dumps(valid_output_data(**output_changes))
+    groq_client = MockGroqClient(response=provider_response(content=content))
+    brief = {
+        **VALID_BRIEF,
+        "description": "PRIVATE_PROMPT_MARKER used only for log-safety testing.",
+    }
+    with (
+        patch("backend.main.GROQ_API_KEY", "test-key-not-a-secret"),
+        patch("backend.main.MAX_OUTPUT_CHARS", max_output_chars),
+        patch("backend.main.httpx.AsyncClient", return_value=groq_client),
+    ):
+        response = client.post("/api/generate", json=brief)
+
+    assert response.status_code == 502
+    assert reason_code in caplog.text
+    assert (
+        "stage=generation_output_validation "
+        f"validation_reason={reason_code} "
+        "error_type=GenerationOutputValidationError"
+    ) in caplog.text
+    assert "PRIVATE_PROMPT_MARKER" not in caplog.text
+    assert "PRIVATE_OUTPUT_MARKER" not in caplog.text
     assert "test-key-not-a-secret" not in caplog.text
 
 

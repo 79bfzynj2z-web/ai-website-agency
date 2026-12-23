@@ -122,6 +122,12 @@ class GenerationOutput(BaseModel):
     js: str = Field(default="", max_length=MAX_OUTPUT_CHARS)
 
 
+class GenerationOutputValidationError(ValueError):
+    def __init__(self, message: str, reason_code: str) -> None:
+        super().__init__(message)
+        self.reason_code = reason_code
+
+
 class GeneratedMarkupInspector(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -380,12 +386,15 @@ def safe_retry_after(value: Optional[str]) -> Optional[str]:
     return value
 
 
-def log_invalid_groq_response(stage: str, exc: Exception) -> None:
+def log_invalid_groq_response(
+    stage: str, validation_reason: str, exc: Exception
+) -> None:
     logger.warning(
         "Groq returned an invalid generation response "
-        "(model=%s stage=%s error_type=%s)",
+        "(model=%s stage=%s validation_reason=%s error_type=%s)",
         GROQ_MODEL,
         stage,
+        validation_reason,
         type(exc).__name__,
     )
 
@@ -393,46 +402,76 @@ def log_invalid_groq_response(stage: str, exc: Exception) -> None:
 def validate_output(data: dict[str, Any]) -> GenerationOutput:
     output = GenerationOutput.model_validate(data)
     if not output.title.strip() or not output.html.strip() or not output.css.strip():
-        raise ValueError("Generated output is missing a title, HTML, or CSS")
+        raise GenerationOutputValidationError(
+            "Generated output is missing a title, HTML, or CSS",
+            "output_missing_required_content",
+        )
     combined_size = len(output.html) + len(output.css) + len(output.js)
     if combined_size > MAX_OUTPUT_CHARS:
-        raise ValueError("Generated output exceeded the configured limit")
+        raise GenerationOutputValidationError(
+            "Generated output exceeded the configured limit",
+            "output_combined_size_limit",
+        )
     if re.search(r"<(?:html|head|body)\b", output.html, flags=re.I):
-        raise ValueError("Generated HTML contained a forbidden document wrapper")
+        raise GenerationOutputValidationError(
+            "Generated HTML contained a forbidden document wrapper",
+            "html_document_wrapper",
+        )
     if not re.search(r"<main\b", output.html, flags=re.I) or not re.search(
         r"<h1\b", output.html, flags=re.I
     ):
-        raise ValueError("Generated HTML must contain a main landmark and a primary heading")
+        raise GenerationOutputValidationError(
+            "Generated HTML must contain a main landmark and a primary heading",
+            "html_missing_main_or_h1",
+        )
     if re.search(
         r"<(?:script|style|form)\b|\son[a-z][\w:-]*\s*=|\sstyle\s*=|"
         r"\b(?:href|src)\s*=\s*['\"]?\s*javascript:",
         output.html,
         flags=re.I,
     ):
-        raise ValueError("Generated HTML must keep styles and behavior in their response fields")
+        raise GenerationOutputValidationError(
+            "Generated HTML must keep styles and behavior in their response fields",
+            "html_disallowed_markup_or_attribute",
+        )
     if re.search(r"@import\b", output.css, flags=re.I):
-        raise ValueError("Generated CSS must not import external stylesheets")
+        raise GenerationOutputValidationError(
+            "Generated CSS must not import external stylesheets",
+            "css_external_import",
+        )
     if re.search(
         r"\b(?:fetch|XMLHttpRequest|WebSocket|eval|Function)\s*\(|"
         r"document\.write\s*\(|\b(?:parent|top)\.document\b",
         output.js,
         flags=re.I,
     ):
-        raise ValueError("Generated JavaScript contains a disallowed operation")
+        raise GenerationOutputValidationError(
+            "Generated JavaScript contains a disallowed operation",
+            "js_disallowed_operation",
+        )
 
     markup = GeneratedMarkupInspector()
     markup.feed(output.html)
     markup.close()
     if len(markup.ids) != len(set(markup.ids)):
-        raise ValueError("Generated HTML contained duplicate element IDs")
+        raise GenerationOutputValidationError(
+            "Generated HTML contained duplicate element IDs",
+            "html_duplicate_ids",
+        )
     if any(not target or target not in markup.ids for target in markup.fragment_links):
-        raise ValueError("Generated HTML contained a broken in-page link")
+        raise GenerationOutputValidationError(
+            "Generated HTML contained a broken in-page link",
+            "html_broken_fragment_link",
+        )
     if re.search(
         r"(?:GROQ_API_KEY|sk-[A-Za-z0-9]|api[_-]?key\s*[=:])",
         f"{output.html}\n{output.css}\n{output.js}",
         flags=re.I,
     ):
-        raise ValueError("Generated output contained a suspicious secret")
+        raise GenerationOutputValidationError(
+            "Generated output contained a suspicious secret",
+            "output_suspicious_secret",
+        )
     return output
 
 
@@ -510,7 +549,9 @@ async def call_groq(prompt: str) -> GenerationOutput:
     try:
         provider_data = response.json()
     except (TypeError, ValueError) as exc:
-        log_invalid_groq_response("provider_json_decode", exc)
+        log_invalid_groq_response(
+            "provider_json_decode", "provider_response_invalid_json", exc
+        )
         raise HTTPException(
             status_code=502,
             detail="The generation provider returned an invalid response.",
@@ -521,7 +562,9 @@ async def call_groq(prompt: str) -> GenerationOutput:
         if not isinstance(content, str):
             raise TypeError("Provider message content is not a string")
     except (KeyError, IndexError, TypeError) as exc:
-        log_invalid_groq_response("response_extraction", exc)
+        log_invalid_groq_response(
+            "response_extraction", "provider_response_shape_invalid", exc
+        )
         raise HTTPException(
             status_code=502,
             detail="The generation provider returned an invalid response.",
@@ -530,7 +573,12 @@ async def call_groq(prompt: str) -> GenerationOutput:
     try:
         output_data = parse_model_json(content)
     except (TypeError, ValueError) as exc:
-        log_invalid_groq_response("model_json_parse", exc)
+        validation_reason = (
+            "model_content_invalid_json"
+            if isinstance(exc, ValueError)
+            else "model_content_invalid_type"
+        )
+        log_invalid_groq_response("model_json_parse", validation_reason, exc)
         raise HTTPException(
             status_code=502,
             detail="The generation provider returned an invalid response.",
@@ -539,7 +587,14 @@ async def call_groq(prompt: str) -> GenerationOutput:
     try:
         return validate_output(output_data)
     except (TypeError, ValueError) as exc:
-        log_invalid_groq_response("generation_output_validation", exc)
+        validation_reason = (
+            exc.reason_code
+            if isinstance(exc, GenerationOutputValidationError)
+            else "output_schema_invalid"
+        )
+        log_invalid_groq_response(
+            "generation_output_validation", validation_reason, exc
+        )
         raise HTTPException(
             status_code=502,
             detail="The generation provider returned an invalid response.",
