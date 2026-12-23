@@ -5,6 +5,7 @@ import os
 import re
 import time
 from collections import defaultdict, deque
+from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 from typing import Any, Optional
 
@@ -48,6 +49,7 @@ app.add_middleware(
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type", "Accept", "Authorization"],
+    expose_headers=["Retry-After"],
 )
 
 
@@ -358,6 +360,36 @@ def parse_model_json(content: str) -> dict[str, Any]:
             raise ValueError("The model returned invalid JSON") from exc
 
 
+def safe_retry_after(value: Optional[str]) -> Optional[str]:
+    if not value:
+        return None
+    value = value.strip()
+    if (
+        not value
+        or len(value) > 128
+        or not value.isascii()
+        or any(ord(char) < 0x20 or ord(char) > 0x7E for char in value)
+    ):
+        return None
+    if re.fullmatch(r"[0-9]+", value):
+        return value
+    try:
+        parsedate_to_datetime(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return value
+
+
+def log_invalid_groq_response(stage: str, exc: Exception) -> None:
+    logger.warning(
+        "Groq returned an invalid generation response "
+        "(model=%s stage=%s error_type=%s)",
+        GROQ_MODEL,
+        stage,
+        type(exc).__name__,
+    )
+
+
 def validate_output(data: dict[str, Any]) -> GenerationOutput:
     output = GenerationOutput.model_validate(data)
     if not output.title.strip() or not output.html.strip() or not output.css.strip():
@@ -452,6 +484,18 @@ async def call_groq(prompt: str) -> GenerationOutput:
             detail="The generation provider could not be reached.",
         ) from exc
 
+    if response.status_code == 429:
+        retry_after = safe_retry_after(response.headers.get("Retry-After"))
+        logger.warning(
+            "Groq rate limited request (model=%s retry_after=%s)",
+            GROQ_MODEL,
+            retry_after if retry_after is not None else "unavailable",
+        )
+        raise HTTPException(
+            status_code=429,
+            detail="The generation provider is rate limited. Please try again later.",
+            headers={"Retry-After": retry_after} if retry_after is not None else None,
+        )
     if response.status_code >= 400:
         logger.warning(
             "Groq rejected request (model=%s status_code=%s)",
@@ -462,17 +506,40 @@ async def call_groq(prompt: str) -> GenerationOutput:
             status_code=502,
             detail="The generation provider rejected the request.",
         )
+
     try:
         provider_data = response.json()
+    except (TypeError, ValueError) as exc:
+        log_invalid_groq_response("provider_json_decode", exc)
+        raise HTTPException(
+            status_code=502,
+            detail="The generation provider returned an invalid response.",
+        ) from exc
+
+    try:
         content = provider_data["choices"][0]["message"]["content"]
-        return validate_output(parse_model_json(content))
-    except (KeyError, IndexError, TypeError, ValueError) as exc:
-        logger.warning(
-            "Groq returned an invalid generation response "
-            "(model=%s error_type=%s)",
-            GROQ_MODEL,
-            type(exc).__name__,
-        )
+        if not isinstance(content, str):
+            raise TypeError("Provider message content is not a string")
+    except (KeyError, IndexError, TypeError) as exc:
+        log_invalid_groq_response("response_extraction", exc)
+        raise HTTPException(
+            status_code=502,
+            detail="The generation provider returned an invalid response.",
+        ) from exc
+
+    try:
+        output_data = parse_model_json(content)
+    except (TypeError, ValueError) as exc:
+        log_invalid_groq_response("model_json_parse", exc)
+        raise HTTPException(
+            status_code=502,
+            detail="The generation provider returned an invalid response.",
+        ) from exc
+
+    try:
+        return validate_output(output_data)
+    except (TypeError, ValueError) as exc:
+        log_invalid_groq_response("generation_output_validation", exc)
         raise HTTPException(
             status_code=502,
             detail="The generation provider returned an invalid response.",

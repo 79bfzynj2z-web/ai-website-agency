@@ -59,12 +59,15 @@ class MockGroqClient:
         return self.response
 
 
-def provider_response(status_code=200, content=VALID_PROVIDER_CONTENT, body=None):
+def provider_response(
+    status_code=200, content=VALID_PROVIDER_CONTENT, body=None, headers=None
+):
     if body is None:
         body = {"choices": [{"message": {"content": content}}]}
     return httpx.Response(
         status_code,
         json=body,
+        headers=headers,
         request=httpx.Request("POST", GROQ_API_URL),
     )
 
@@ -169,12 +172,37 @@ def test_api_generate_reports_missing_groq_key_without_calling_provider(
         (
             MockGroqClient(response=provider_response(body={"choices": []})),
             502,
-            "error_type=IndexError",
+            "stage=response_extraction error_type=IndexError",
+        ),
+        (
+            MockGroqClient(response=provider_response(content=None)),
+            502,
+            "stage=response_extraction error_type=TypeError",
+        ),
+        (
+            MockGroqClient(
+                response=httpx.Response(
+                    200,
+                    content=b"synthetic invalid provider JSON",
+                    request=httpx.Request("POST", GROQ_API_URL),
+                )
+            ),
+            502,
+            "stage=provider_json_decode error_type=JSONDecodeError",
         ),
         (
             MockGroqClient(response=provider_response(content="not JSON")),
             502,
-            "error_type=ValueError",
+            "stage=model_json_parse error_type=ValueError",
+        ),
+        (
+            MockGroqClient(
+                response=provider_response(
+                    content='{"html":"<main><h1>Title</h1></main>","css":"main { color: #222; }"}'
+                )
+            ),
+            502,
+            "stage=generation_output_validation error_type=ValidationError",
         ),
         (
             MockGroqClient(
@@ -183,7 +211,7 @@ def test_api_generate_reports_missing_groq_key_without_calling_provider(
                 )
             ),
             502,
-            "error_type=ValueError",
+            "stage=generation_output_validation error_type=ValueError",
         ),
     ],
 )
@@ -201,6 +229,52 @@ def test_api_generate_logs_safe_provider_failure_details(
     assert "synthetic upstream detail" not in response.text
     assert "synthetic upstream detail" not in caplog.text
     assert "synthetic transport detail" not in caplog.text
+    assert "test-key-not-a-secret" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("retry_after", "expected_retry_after"),
+    [
+        ("12", "12"),
+        ("Sun, 06 Nov 1994 08:49:37 GMT", "Sun, 06 Nov 1994 08:49:37 GMT"),
+        ("not-a-retry-value", None),
+        (None, None),
+    ],
+)
+def test_api_generate_preserves_groq_429_and_safe_retry_after(
+    retry_after, expected_retry_after, caplog, allow_generation
+):
+    headers = {"Retry-After": retry_after} if retry_after is not None else None
+    groq_client = MockGroqClient(
+        response=provider_response(
+            status_code=429,
+            body={"error": "synthetic provider limit detail"},
+            headers=headers,
+        )
+    )
+    with (
+        patch("backend.main.GROQ_API_KEY", "test-key-not-a-secret"),
+        patch("backend.main.httpx.AsyncClient", return_value=groq_client),
+    ):
+        response = client.post(
+            "/api/generate",
+            json=VALID_BRIEF,
+            headers={"Origin": "https://79bfzynj2z-web.github.io"},
+        )
+
+    assert response.status_code == 429
+    assert response.json() == {
+        "error": "The generation provider is rate limited. Please try again later."
+    }
+    if expected_retry_after is None:
+        assert "Retry-After" not in response.headers
+        assert "retry_after=unavailable" in caplog.text
+    else:
+        assert response.headers["Retry-After"] == expected_retry_after
+        assert f"retry_after={expected_retry_after}" in caplog.text
+    assert response.headers["Access-Control-Expose-Headers"] == "Retry-After"
+    assert "synthetic provider limit detail" not in response.text
+    assert "synthetic provider limit detail" not in caplog.text
     assert "test-key-not-a-secret" not in caplog.text
 
 
