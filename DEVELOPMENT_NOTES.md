@@ -4,6 +4,7 @@
 
 The root `index.html` builder connects to the deployed FastAPI backend at:
 
+- Production frontend: `https://79bfzynj2z-web.github.io/ai-website-agency/`
 - Backend: `https://studio-ai-backend-v9ff.onrender.com`
 - Generation endpoint: `POST https://studio-ai-backend-v9ff.onrender.com/api/generate`
 
@@ -28,9 +29,10 @@ of website generation.
 
 The browser only calls this backend and never receives `GROQ_API_KEY`. Keep
 that credential configured as a secret in the backend hosting environment.
-The backend's `CORS_ORIGINS` must include the exact origin serving this page
-(the deployed backend defaults include the current GitHub Pages origin and
-local development origins).
+The backend's `CORS_ORIGINS` must include the exact origin serving this page:
+`https://79bfzynj2z-web.github.io` (the site path is not part of the origin).
+The backend defaults also retain the previous GitHub Pages origin and local
+development origins.
 
 ## Debugging the connection
 

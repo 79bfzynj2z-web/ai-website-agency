@@ -21,7 +21,7 @@ Example:
 
 ```bash
 export GROQ_API_KEY="your-groq-api-key"
-export CORS_ORIGINS="https://79bfzynj2z.github.io,http://localhost:8000"
+export CORS_ORIGINS="https://79bfzynj2z.github.io,https://79bfzynj2z-web.github.io,http://localhost:8000"
 uvicorn backend.main:app --host 0.0.0.0 --port 8000
 ```
 
