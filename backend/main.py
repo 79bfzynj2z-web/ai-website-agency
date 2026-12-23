@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import os
 import re
 import time
@@ -13,6 +14,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import AliasChoices, BaseModel, EmailStr, Field, field_validator
 
+
+logger = logging.getLogger(__name__)
 
 GROQ_API_URL = os.getenv(
     "GROQ_API_URL", "https://api.groq.com/openai/v1/chat/completions"
@@ -403,6 +406,7 @@ def validate_output(data: dict[str, Any]) -> GenerationOutput:
 
 async def call_groq(prompt: str) -> GenerationOutput:
     if not GROQ_API_KEY:
+        logger.warning("Groq API key is not configured")
         raise HTTPException(
             status_code=503,
             detail="AI generation is not configured on the server.",
@@ -428,17 +432,32 @@ async def call_groq(prompt: str) -> GenerationOutput:
                 GROQ_API_URL, headers=headers, json=payload
             )
     except httpx.TimeoutException as exc:
+        logger.warning(
+            "Groq request timed out (model=%s error_type=%s)",
+            GROQ_MODEL,
+            type(exc).__name__,
+        )
         raise HTTPException(
             status_code=504,
             detail="The generation provider timed out. Please try again.",
         ) from exc
     except httpx.HTTPError as exc:
+        logger.warning(
+            "Groq request failed (model=%s error_type=%s)",
+            GROQ_MODEL,
+            type(exc).__name__,
+        )
         raise HTTPException(
             status_code=502,
             detail="The generation provider could not be reached.",
         ) from exc
 
     if response.status_code >= 400:
+        logger.warning(
+            "Groq rejected request (model=%s status_code=%s)",
+            GROQ_MODEL,
+            response.status_code,
+        )
         raise HTTPException(
             status_code=502,
             detail="The generation provider rejected the request.",
@@ -448,6 +467,12 @@ async def call_groq(prompt: str) -> GenerationOutput:
         content = provider_data["choices"][0]["message"]["content"]
         return validate_output(parse_model_json(content))
     except (KeyError, IndexError, TypeError, ValueError) as exc:
+        logger.warning(
+            "Groq returned an invalid generation response "
+            "(model=%s error_type=%s)",
+            GROQ_MODEL,
+            type(exc).__name__,
+        )
         raise HTTPException(
             status_code=502,
             detail="The generation provider returned an invalid response.",

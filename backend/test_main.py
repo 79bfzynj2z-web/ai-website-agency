@@ -1,9 +1,13 @@
+import json
 from unittest.mock import AsyncMock, patch
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from backend.main import (
+    GROQ_API_URL,
+    GROQ_MODEL,
     GenerateRequest,
     GenerationOutput,
     app,
@@ -24,6 +28,51 @@ VALID_BRIEF = {
     "design_preference": "Warm and natural",
     "email": "hello@example.com",
 }
+
+
+VALID_PROVIDER_CONTENT = json.dumps(
+    {
+        "title": "Northline Coffee",
+        "html": "<main><h1>Northline Coffee</h1></main>",
+        "css": "main { color: #222; }",
+        "js": "",
+    }
+)
+
+
+class MockGroqClient:
+    def __init__(self, response=None, error=None):
+        self.response = response
+        self.error = error
+        self.request = None
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, exc_type, exc_value, traceback):
+        return False
+
+    async def post(self, url, *, headers, json):
+        self.request = {"url": url, "headers": headers, "json": json}
+        if self.error:
+            raise self.error
+        return self.response
+
+
+def provider_response(status_code=200, content=VALID_PROVIDER_CONTENT, body=None):
+    if body is None:
+        body = {"choices": [{"message": {"content": content}}]}
+    return httpx.Response(
+        status_code,
+        json=body,
+        request=httpx.Request("POST", GROQ_API_URL),
+    )
+
+
+@pytest.fixture
+def allow_generation():
+    with patch("backend.main.enforce_rate_limit", new=AsyncMock()):
+        yield
 
 
 def test_health():
@@ -64,6 +113,111 @@ def test_api_generate_preserves_response_contract():
 
     assert response.status_code == 200
     assert set(response.json()) == {"title", "html", "css", "js", "model"}
+
+
+def test_call_groq_uses_expected_chat_completions_request(allow_generation):
+    groq_client = MockGroqClient(response=provider_response())
+    with (
+        patch("backend.main.GROQ_API_KEY", "test-key-not-a-secret"),
+        patch("backend.main.httpx.AsyncClient", return_value=groq_client),
+    ):
+        response = client.post("/api/generate", json=VALID_BRIEF)
+
+    assert response.status_code == 200
+    assert groq_client.request["url"] == GROQ_API_URL
+    assert groq_client.request["headers"]["Authorization"] == (
+        "Bearer test-key-not-a-secret"
+    )
+    payload = groq_client.request["json"]
+    assert payload["model"] == GROQ_MODEL
+    assert [message["role"] for message in payload["messages"]] == ["system", "user"]
+    assert payload["response_format"] == {"type": "json_object"}
+    assert "json" in payload["messages"][0]["content"].lower()
+
+
+def test_api_generate_reports_missing_groq_key_without_calling_provider(
+    caplog, allow_generation
+):
+    with patch("backend.main.GROQ_API_KEY", ""):
+        response = client.post("/api/generate", json=VALID_BRIEF)
+
+    assert response.status_code == 503
+    assert response.json() == {
+        "error": "AI generation is not configured on the server."
+    }
+    assert "Groq API key is not configured" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("groq_client", "expected_status", "log_marker"),
+    [
+        (
+            MockGroqClient(error=httpx.ConnectError("synthetic transport detail")),
+            502,
+            "error_type=ConnectError",
+        ),
+        (
+            MockGroqClient(
+                response=provider_response(
+                    status_code=401,
+                    body={"error": "synthetic upstream detail"},
+                )
+            ),
+            502,
+            "status_code=401",
+        ),
+        (
+            MockGroqClient(response=provider_response(body={"choices": []})),
+            502,
+            "error_type=IndexError",
+        ),
+        (
+            MockGroqClient(response=provider_response(content="not JSON")),
+            502,
+            "error_type=ValueError",
+        ),
+        (
+            MockGroqClient(
+                response=provider_response(
+                    content='{"title":"No CSS","html":"<main><h1>Title</h1></main>","css":" "}'
+                )
+            ),
+            502,
+            "error_type=ValueError",
+        ),
+    ],
+)
+def test_api_generate_logs_safe_provider_failure_details(
+    groq_client, expected_status, log_marker, caplog, allow_generation
+):
+    with (
+        patch("backend.main.GROQ_API_KEY", "test-key-not-a-secret"),
+        patch("backend.main.httpx.AsyncClient", return_value=groq_client),
+    ):
+        response = client.post("/api/generate", json=VALID_BRIEF)
+
+    assert response.status_code == expected_status
+    assert log_marker in caplog.text
+    assert "synthetic upstream detail" not in response.text
+    assert "synthetic upstream detail" not in caplog.text
+    assert "synthetic transport detail" not in caplog.text
+    assert "test-key-not-a-secret" not in caplog.text
+
+
+def test_api_generate_maps_groq_timeout_to_504_and_logs_category(
+    caplog, allow_generation
+):
+    groq_client = MockGroqClient(error=httpx.ReadTimeout("synthetic timeout detail"))
+    with (
+        patch("backend.main.GROQ_API_KEY", "test-key-not-a-secret"),
+        patch("backend.main.httpx.AsyncClient", return_value=groq_client),
+    ):
+        response = client.post("/api/generate", json=VALID_BRIEF)
+
+    assert response.status_code == 504
+    assert "error_type=ReadTimeout" in caplog.text
+    assert "synthetic timeout detail" not in caplog.text
+    assert "test-key-not-a-secret" not in caplog.text
 
 
 def test_cytc_fashion_prompt_includes_editorial_direction_and_curated_images():
