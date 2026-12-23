@@ -425,6 +425,26 @@ def test_cytc_fashion_prompt_includes_editorial_direction_and_curated_images():
     assert "placeholder text" in build_system_prompt()
 
 
+def test_system_prompt_steers_javascript_to_safe_local_interactions():
+    prompt = build_system_prompt()
+
+    for prohibited_operation in (
+        "fetch",
+        "XMLHttpRequest",
+        "WebSocket",
+        "eval",
+        "Function",
+        "document.write",
+        "parent.document",
+        "top.document",
+    ):
+        assert prohibited_operation in prompt
+    assert "local DOM operations" in prompt
+    assert "event listeners" in prompt
+    assert "classList" in prompt
+    assert "aria-expanded" in prompt
+
+
 def test_industry_prompts_have_distinct_section_guidance():
     industry_cases = [
         ("Restaurant", "menu", "atmosphere"),
