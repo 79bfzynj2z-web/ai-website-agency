@@ -34,6 +34,23 @@ The backend's `CORS_ORIGINS` must include the exact origin serving this page:
 The backend defaults also retain the previous GitHub Pages origin and local
 development origins.
 
+## Generated-site quality
+
+The generation prompt selects industry-specific page structure and art
+direction for fashion, hospitality, technology, and professional services.
+Fashion prompts include a small set of curated Unsplash image URLs with
+instructions to use image fallbacks; other industries should use only exact
+image URLs supplied with their brief or a CSS-built visual. The backend checks
+that generated markup has a semantic `main` landmark and `h1`, non-empty CSS,
+unique IDs, working in-page links, and no embedded style/script/form markup
+before returning it. Invalid provider output is returned as a safe generation
+error rather than a broken preview.
+
+The CYTC fashion showcase case is covered by `backend/test_main.py`, which
+checks that the clothing-brand brief receives editorial fashion direction and
+the curated image references without changing the existing frontend/API
+contract.
+
 ## Debugging the connection
 
 1. In browser Developer Tools, inspect the Network request to `/api/generate`
