@@ -129,9 +129,14 @@
     .sample-preview-heading h3 { margin: 0; font-size: 14px; letter-spacing: -.2px; }
     .sample-countdown { color: #686a63; font-variant-numeric: tabular-nums; font-size: 11px; font-weight: 650; white-space: nowrap; }
     .sample-preview-window { position: relative; min-height: 390px; display: grid; overflow: hidden; place-items: center; border: 1px solid #e5e6e1; border-radius: 15px; background: #f5f5f1; isolation: isolate; }
+    .sample-preview-frame { width: 100%; min-height: 390px; border: 0; background: #fff; }
     .sample-preview-placeholder { max-width: 300px; padding: 25px; color: #73756f; text-align: center; }
     .sample-preview-placeholder strong { display: block; margin-bottom: 7px; color: #30312d; font-size: 15px; }
     .sample-preview-placeholder p { margin: 0; font-size: 12px; }
+    .sample-preview-loading { display: inline-flex; align-items: center; gap: 10px; padding: 18px; color: #55574f; font-size: 13px; font-weight: 600; }
+    .sample-preview-loading::before { width: 18px; height: 18px; border: 2px solid #dfe0da; border-top-color: #749d32; border-radius: 50%; content: ""; animation: sample-spin .8s linear infinite; }
+    @keyframes sample-spin { to { transform: rotate(360deg); } }
+    .sample-preview-loading[hidden] { display: none; }
     .preview-site { --preview-bg: #f1eee7; --preview-ink: #38362f; --preview-muted: #777268; --preview-accent: #d3b88a; --preview-card: rgb(255 255 255 / 78%); position: relative; width: 100%; min-height: 390px; padding: 20px clamp(18px, 4vw, 42px); overflow: hidden; background: var(--preview-bg); color: var(--preview-ink); }
     .sample-preview-shell[data-style="bold"] .preview-site { --preview-bg: #262a25; --preview-ink: #f5f3ed; --preview-muted: #c1c3ba; --preview-accent: #c9f36a; --preview-card: #353a32; }
     .sample-preview-shell[data-style="minimal"] .preview-site { --preview-bg: #f7f7f5; --preview-ink: #22231f; --preview-muted: #7d7e78; --preview-accent: #bbc9b8; --preview-card: #fff; }
@@ -197,6 +202,7 @@
       .contact-panel { gap: 32px; }
       .sample-builder-grid { grid-template-columns: minmax(240px, .85fr) minmax(0, 1.15fr); gap: 14px; }
       .sample-preview-window, .preview-site { min-height: 360px; }
+      .sample-preview-frame { min-height: 360px; }
       .preview-site { padding-inline: 20px; }
       .preview-site-hero { padding-top: 38px; }
     }
@@ -237,6 +243,7 @@
       .sample-builder-grid { grid-template-columns: 1fr; gap: 14px; }
       .sample-brief, .sample-preview-card { padding: 20px; }
       .sample-preview-window, .preview-site { min-height: 350px; }
+      .sample-preview-frame { min-height: 350px; }
       .preview-site { padding: 17px; }
       .preview-site-hero { padding-top: 43px; }
       .preview-decoration { right: -35px; width: 90px; height: 90px; }
@@ -290,7 +297,7 @@
       <div class="wrap">
         <div class="section-top reveal">
           <div>
-            <span class="sample-prototype-tag">Template-based prototype</span>
+            <span class="sample-prototype-tag">AI-generated sample</span>
             <p class="section-label">A first look at your website</p>
             <h2 class="section-title" id="sample-builder-title">Your business,<br>in a new light.</h2>
           </div>
@@ -304,7 +311,7 @@
             </div>
             <div class="field">
               <label for="sampleType">Business type</label>
-              <input id="sampleType" name="business_type" type="text" placeholder="e.g. Neighborhood coffee shop" maxlength="100" required>
+              <input id="sampleType" name="business_type" type="text" placeholder="e.g. Neighborhood coffee shop" minlength="2" maxlength="100" required>
             </div>
             <div class="field">
               <label for="sampleDescription">A little about your business</label>
@@ -323,7 +330,7 @@
               <input id="sampleEmail" name="email" type="email" autocomplete="email" placeholder="you@business.com" maxlength="254" required>
             </div>
             <button class="button" id="generateSample" type="submit">Generate Sample Preview <span aria-hidden="true">↗</span></button>
-            <p class="sample-builder-note">Prototype only: this preview is assembled in your browser from a reusable design template. It is not AI-generated, and there is no charge.</p>
+            <p class="sample-builder-note">A generated sample website, created from your brief. There is no charge.</p>
             <p class="sample-status" id="sampleStatus" role="status" aria-live="polite"></p>
           </form>
 
@@ -337,21 +344,8 @@
                 <strong>Your starting point</strong>
                 <p>Fill in your brief and generate a sample to see your business take shape.</p>
               </div>
-              <div class="preview-site" id="sampleRendered" hidden>
-                <div class="preview-site-bar"><span class="preview-site-name" id="previewBusinessName"></span><span class="preview-site-links" aria-hidden="true">ABOUT　 SERVICES　 CONTACT</span></div>
-                <div class="preview-site-hero">
-                  <p class="preview-kicker" id="previewBusinessType"></p>
-                  <h4 class="preview-headline" id="previewHeadline"></h4>
-                  <p class="preview-description" id="previewDescription"></p>
-                  <span class="preview-cta" id="previewCta"></span>
-                  <span class="preview-decoration" aria-hidden="true"></span>
-                </div>
-                <div class="preview-feature-row" aria-hidden="true">
-                  <div class="preview-feature">Made with care</div>
-                  <div class="preview-feature">A local favorite</div>
-                  <div class="preview-feature">Here for you</div>
-                </div>
-              </div>
+              <div class="sample-preview-loading" id="sampleLoading" role="status" hidden>Creating your sample website...</div>
+              <iframe class="sample-preview-frame" id="sampleRendered" title="Generated website preview" sandbox="allow-scripts" hidden></iframe>
               <div class="preview-watermark" id="previewWatermark" aria-hidden="true" hidden><span>STUDIO AI — SAMPLE</span></div>
               <div class="preview-expired" id="previewExpired" hidden>
                 <strong>Preview time has ended</strong>
@@ -362,7 +356,7 @@
               <button class="button button-light" id="sampleEnquiry" type="button" disabled>I’m interested — send enquiry <span aria-hidden="true">↗</span></button>
               <p class="sample-enquiry-status" id="sampleEnquiryStatus" role="status" aria-live="polite"></p>
             </div>
-            <p class="sample-technical-note"><strong>How this prototype works:</strong> GitHub Pages serves static files, so this sample uses a local template rather than AI. Real AI website generation needs a hosted backend to securely connect an AI model API, validate and rate-limit requests, and store or deliver generated sites. API keys must stay on that server—not in browser code.</p>
+            <p class="sample-technical-note"><strong>How this sample works:</strong> Your brief is sent to the Studio AI backend, which securely generates a website preview. The returned site runs in an isolated frame; API keys remain on the server, never in browser code.</p>
           </section>
         </div>
       </div>
@@ -494,6 +488,7 @@
       const samplePreviewShell = document.getElementById('samplePreviewShell');
       const samplePreview = document.getElementById('sampleRendered');
       const samplePlaceholder = document.getElementById('samplePlaceholder');
+      const sampleLoading = document.getElementById('sampleLoading');
       const previewWatermark = document.getElementById('previewWatermark');
       const previewExpired = document.getElementById('previewExpired');
       const generateButton = document.getElementById('generateSample');
@@ -502,6 +497,8 @@
       let previewExpiresAt = 0;
       let countdownTimer = null;
 
+      // The public frontend talks only to this backend endpoint; provider credentials stay server-side.
+      const generationEndpoint = 'https://studio-ai-backend-v9ff.onrender.com/api/generate';
       const readBrief = () => ({
         businessName: document.getElementById('sampleBusiness').value.trim(),
         businessType: document.getElementById('sampleType').value.trim(),
@@ -513,7 +510,7 @@
       const briefIsValid = () => {
         const fields = [
           { input: document.getElementById('sampleBusiness'), message: 'Enter a business name with at least 2 characters.' },
-          { input: document.getElementById('sampleType'), message: 'Enter your business type.' },
+          { input: document.getElementById('sampleType'), message: 'Enter a business type with at least 2 characters.' },
           { input: document.getElementById('sampleDescription'), message: 'Tell us a little more about your business (at least 10 characters).' },
           { input: document.getElementById('sampleStyle'), message: 'Choose a design preference.' },
           { input: document.getElementById('sampleEmail'), message: 'Enter a valid email address.' }
@@ -522,6 +519,7 @@
           field.input.setCustomValidity('');
           const value = field.input.value.trim();
           const tooShort = (field.input.id === 'sampleBusiness' && value.length < 2)
+            || (field.input.id === 'sampleType' && value.length < 2)
             || (field.input.id === 'sampleDescription' && value.length < 10);
           if (!value || tooShort || !field.input.checkValidity()) {
             field.input.setCustomValidity(field.message);
@@ -550,29 +548,107 @@
         sampleCountdown.textContent = `Time remaining: ${minutes}:${seconds}`;
       };
 
-      sampleForm.addEventListener('submit', (event) => {
+      const createPreviewDocument = ({ html, css, js }) => {
+        // Escape HTML delimiters inside the JSON so generated content cannot close the bootstrap script.
+        const pageData = JSON.stringify({ html, css, js }).replace(/</g, '\\u003c');
+        return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body{margin:0;min-height:100%;}*{box-sizing:border-box;}</style></head><body><script>
+          const page = ${pageData};
+          document.body.innerHTML = page.html;
+          const pageStyles = document.createElement('style');
+          pageStyles.textContent = page.css;
+          document.head.append(pageStyles);
+          if (page.js) {
+            const pageScript = document.createElement('script');
+            pageScript.textContent = page.js;
+            document.body.append(pageScript);
+          }
+        <\/script></body></html>`;
+      };
+
+      const getGenerationError = (payload, statusCode) => {
+        if (typeof payload?.error === 'string') return payload.error;
+        if (Array.isArray(payload?.detail)) {
+          return payload.detail.map((item) => {
+            const field = Array.isArray(item.loc) ? item.loc.at(-1) : '';
+            const label = typeof field === 'string' ? field.replaceAll('_', ' ') : '';
+            return `${label ? `${label}: ` : ''}${item.msg || 'Invalid value'}`;
+          }).join(' ');
+        }
+        if (typeof payload?.detail === 'string') return payload.detail;
+        return `The website generator returned an error (HTTP ${statusCode}). Please try again.`;
+      };
+
+      sampleForm.addEventListener('submit', async (event) => {
         event.preventDefault();
         sampleStatus.textContent = '';
         sampleEnquiryStatus.textContent = '';
         if (!briefIsValid()) return;
 
-        activeBrief = readBrief();
-        samplePreviewShell.dataset.style = activeBrief.designPreference;
-        document.getElementById('previewBusinessName').textContent = activeBrief.businessName;
-        document.getElementById('previewBusinessType').textContent = activeBrief.businessType;
-        document.getElementById('previewHeadline').textContent = 'A little more of what you love.';
-        document.getElementById('previewDescription').textContent = activeBrief.description;
-        document.getElementById('previewCta').textContent = `Discover ${activeBrief.businessType}`;
-        samplePreview.hidden = false;
-        samplePlaceholder.hidden = true;
-        previewWatermark.hidden = false;
-        previewExpired.hidden = true;
-        sampleEnquiryButton.disabled = false;
-        previewExpiresAt = Date.now() + 3 * 60 * 1000;
-        window.clearInterval(countdownTimer);
-        updateCountdown();
-        countdownTimer = window.setInterval(updateCountdown, 1000);
-        sampleStatus.textContent = 'Your template-based sample is ready. This preview will be available for 3 minutes.';
+        const brief = readBrief();
+        // Match GenerateRequest in backend/main.py exactly; do not send frontend-only fields.
+        const requestBody = {
+          business_name: brief.businessName,
+          business_type: brief.businessType,
+          description: brief.description,
+          design_preference: brief.designPreference,
+          email: brief.email
+        };
+        generateButton.disabled = true;
+        sampleEnquiryButton.disabled = true;
+        samplePreviewShell.setAttribute('aria-busy', 'true');
+        if (samplePreview.hidden) {
+          samplePlaceholder.hidden = true;
+          sampleLoading.hidden = false;
+        }
+        sampleStatus.textContent = 'Connecting to Studio AI and generating your preview...';
+        try {
+          const response = await fetch(generationEndpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify(requestBody)
+          });
+          let result;
+          try {
+            result = await response.json();
+          } catch {
+            result = null;
+          }
+          if (!response.ok) throw new Error(getGenerationError(result, response.status));
+          if (!result || typeof result.title !== 'string' || typeof result.html !== 'string'
+            || typeof result.css !== 'string' || typeof result.js !== 'string') {
+            throw new Error('The website generator returned an unexpected response. Please try again.');
+          }
+
+          activeBrief = brief;
+          samplePreviewShell.dataset.style = brief.designPreference;
+          samplePreview.title = `${result.title} website preview`;
+          samplePreview.srcdoc = createPreviewDocument(result);
+          samplePreview.hidden = false;
+          sampleLoading.hidden = true;
+          samplePlaceholder.hidden = true;
+          previewWatermark.hidden = false;
+          previewExpired.hidden = true;
+          previewExpiresAt = Date.now() + 3 * 60 * 1000;
+          window.clearInterval(countdownTimer);
+          updateCountdown();
+          countdownTimer = window.setInterval(updateCountdown, 1000);
+          sampleEnquiryButton.disabled = false;
+          sampleStatus.textContent = 'Your AI-generated sample is ready. This preview will be available for 3 minutes.';
+        } catch (error) {
+          // For connection failures, check the browser Network/Console panels, backend CORS_ORIGINS,
+          // and the backend host logs. Never put the provider API key in this frontend.
+          sampleStatus.textContent = error instanceof TypeError
+            ? 'Could not reach the website generator. Check your connection, backend availability, and CORS settings, then try again.'
+            : error.message || 'Website generation failed. Please try again.';
+          if (samplePreview.hidden) {
+            sampleLoading.hidden = true;
+            samplePlaceholder.hidden = false;
+          }
+          sampleEnquiryButton.disabled = !activeBrief || previewExpiresAt <= Date.now();
+        } finally {
+          generateButton.disabled = false;
+          samplePreviewShell.removeAttribute('aria-busy');
+        }
       });
 
       sampleEnquiryButton.addEventListener('click', async () => {
