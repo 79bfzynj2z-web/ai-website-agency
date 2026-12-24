@@ -499,6 +499,42 @@ def test_validate_output_rejects_broken_internal_navigation():
         )
 
 
+def test_validate_output_allows_lowercase_function_declaration_and_expression():
+    output = {
+        "title": "Sample",
+        "html": "<main><h1>Title</h1></main>",
+        "css": "main { color: #222; }",
+        "js": "function render() {}\nconst handler = function() {};",
+    }
+
+    assert validate_output(output).js == output["js"]
+
+
+@pytest.mark.parametrize(
+    "js",
+    [
+        "fetch('/endpoint');",
+        "new XMLHttpRequest();",
+        "new WebSocket('wss://example.test');",
+        "eval('code');",
+        "new Function('return 1');",
+        "document.write('content');",
+        "parent.document.title;",
+        "top.document.title;",
+    ],
+)
+def test_validate_output_rejects_restricted_javascript_operations(js):
+    with pytest.raises(ValueError, match="disallowed operation"):
+        validate_output(
+            {
+                "title": "Sample",
+                "html": "<main><h1>Title</h1></main>",
+                "css": "main { color: #222; }",
+                "js": js,
+            }
+        )
+
+
 @pytest.mark.parametrize(
     "changes",
     [
