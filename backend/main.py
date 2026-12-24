@@ -447,7 +447,6 @@ def validate_output(data: dict[str, Any]) -> GenerationOutput:
         r"\b(?:fetch|XMLHttpRequest|WebSocket|eval|Function)\s*\(|"
         r"document\.write\s*\(|\b(?:parent|top)\.document\b",
         output.js,
-        flags=re.I,
     ):
         raise GenerationOutputValidationError(
             "Generated JavaScript contains a disallowed operation",
