@@ -403,6 +403,18 @@ def log_invalid_groq_response(
     )
 
 
+def build_validation_retry_prompt(prompt: str, reason_code: str) -> str:
+    return (
+        f"{prompt}\n\n"
+        "Your previous complete website response failed output validation. "
+        f"Validation reason code: {reason_code}. Regenerate the complete website "
+        "from the original brief, not a patch. Pay special attention to matching "
+        "every in-page anchor link to an existing element ID and ensuring all IDs "
+        "are unique. Follow all original HTML, CSS, JavaScript, and security "
+        "requirements, and return the complete website in the required JSON format."
+    )
+
+
 def validate_output(data: dict[str, Any]) -> GenerationOutput:
     output = GenerationOutput.model_validate(data)
     if not output.title.strip() or not output.html.strip() or not output.css.strip():
@@ -486,122 +498,134 @@ async def call_groq(prompt: str) -> GenerationOutput:
             detail="AI generation is not configured on the server.",
         )
 
-    payload = {
-        "model": GROQ_MODEL,
-        "messages": [
-            {"role": "system", "content": build_system_prompt()},
-            {"role": "user", "content": prompt},
-        ],
-        "temperature": 0.7,
-        "max_tokens": MAX_TOKENS,
-        "response_format": {"type": "json_object"},
-    }
     headers = {
         "Authorization": f"Bearer {GROQ_API_KEY}",
         "Content-Type": "application/json",
     }
-    try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(45.0)) as client:
-            response = await client.post(
-                GROQ_API_URL, headers=headers, json=payload
+    request_prompt = prompt
+    for attempt in range(2):
+        payload = {
+            "model": GROQ_MODEL,
+            "messages": [
+                {"role": "system", "content": build_system_prompt()},
+                {"role": "user", "content": request_prompt},
+            ],
+            "temperature": 0.7,
+            "max_tokens": MAX_TOKENS,
+            "response_format": {"type": "json_object"},
+        }
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(45.0)) as client:
+                response = await client.post(
+                    GROQ_API_URL, headers=headers, json=payload
+                )
+        except httpx.TimeoutException as exc:
+            logger.warning(
+                "Groq request timed out (model=%s error_type=%s)",
+                GROQ_MODEL,
+                type(exc).__name__,
             )
-    except httpx.TimeoutException as exc:
-        logger.warning(
-            "Groq request timed out (model=%s error_type=%s)",
-            GROQ_MODEL,
-            type(exc).__name__,
-        )
-        raise HTTPException(
-            status_code=504,
-            detail="The generation provider timed out. Please try again.",
-        ) from exc
-    except httpx.HTTPError as exc:
-        logger.warning(
-            "Groq request failed (model=%s error_type=%s)",
-            GROQ_MODEL,
-            type(exc).__name__,
-        )
-        raise HTTPException(
-            status_code=502,
-            detail="The generation provider could not be reached.",
-        ) from exc
+            raise HTTPException(
+                status_code=504,
+                detail="The generation provider timed out. Please try again.",
+            ) from exc
+        except httpx.HTTPError as exc:
+            logger.warning(
+                "Groq request failed (model=%s error_type=%s)",
+                GROQ_MODEL,
+                type(exc).__name__,
+            )
+            raise HTTPException(
+                status_code=502,
+                detail="The generation provider could not be reached.",
+            ) from exc
 
-    if response.status_code == 429:
-        retry_after = safe_retry_after(response.headers.get("Retry-After"))
-        logger.warning(
-            "Groq rate limited request (model=%s retry_after=%s)",
-            GROQ_MODEL,
-            retry_after if retry_after is not None else "unavailable",
-        )
-        raise HTTPException(
-            status_code=429,
-            detail="The generation provider is rate limited. Please try again later.",
-            headers={"Retry-After": retry_after} if retry_after is not None else None,
-        )
-    if response.status_code >= 400:
-        logger.warning(
-            "Groq rejected request (model=%s status_code=%s)",
-            GROQ_MODEL,
-            response.status_code,
-        )
-        raise HTTPException(
-            status_code=502,
-            detail="The generation provider rejected the request.",
-        )
+        if response.status_code == 429:
+            retry_after = safe_retry_after(response.headers.get("Retry-After"))
+            logger.warning(
+                "Groq rate limited request (model=%s retry_after=%s)",
+                GROQ_MODEL,
+                retry_after if retry_after is not None else "unavailable",
+            )
+            raise HTTPException(
+                status_code=429,
+                detail="The generation provider is rate limited. Please try again later.",
+                headers={"Retry-After": retry_after} if retry_after is not None else None,
+            )
+        if response.status_code >= 400:
+            logger.warning(
+                "Groq rejected request (model=%s status_code=%s)",
+                GROQ_MODEL,
+                response.status_code,
+            )
+            raise HTTPException(
+                status_code=502,
+                detail="The generation provider rejected the request.",
+            )
 
-    try:
-        provider_data = response.json()
-    except (TypeError, ValueError) as exc:
-        log_invalid_groq_response(
-            "provider_json_decode", "provider_response_invalid_json", exc
-        )
-        raise HTTPException(
-            status_code=502,
-            detail="The generation provider returned an invalid response.",
-        ) from exc
+        try:
+            provider_data = response.json()
+        except (TypeError, ValueError) as exc:
+            log_invalid_groq_response(
+                "provider_json_decode", "provider_response_invalid_json", exc
+            )
+            raise HTTPException(
+                status_code=502,
+                detail="The generation provider returned an invalid response.",
+            ) from exc
 
-    try:
-        content = provider_data["choices"][0]["message"]["content"]
-        if not isinstance(content, str):
-            raise TypeError("Provider message content is not a string")
-    except (KeyError, IndexError, TypeError) as exc:
-        log_invalid_groq_response(
-            "response_extraction", "provider_response_shape_invalid", exc
-        )
-        raise HTTPException(
-            status_code=502,
-            detail="The generation provider returned an invalid response.",
-        ) from exc
+        try:
+            content = provider_data["choices"][0]["message"]["content"]
+            if not isinstance(content, str):
+                raise TypeError("Provider message content is not a string")
+        except (KeyError, IndexError, TypeError) as exc:
+            log_invalid_groq_response(
+                "response_extraction", "provider_response_shape_invalid", exc
+            )
+            raise HTTPException(
+                status_code=502,
+                detail="The generation provider returned an invalid response.",
+            ) from exc
 
-    try:
-        output_data = parse_model_json(content)
-    except (TypeError, ValueError) as exc:
-        validation_reason = (
-            "model_content_invalid_json"
-            if isinstance(exc, ValueError)
-            else "model_content_invalid_type"
-        )
-        log_invalid_groq_response("model_json_parse", validation_reason, exc)
-        raise HTTPException(
-            status_code=502,
-            detail="The generation provider returned an invalid response.",
-        ) from exc
+        try:
+            output_data = parse_model_json(content)
+        except (TypeError, ValueError) as exc:
+            validation_reason = (
+                "model_content_invalid_json"
+                if isinstance(exc, ValueError)
+                else "model_content_invalid_type"
+            )
+            log_invalid_groq_response("model_json_parse", validation_reason, exc)
+            raise HTTPException(
+                status_code=502,
+                detail="The generation provider returned an invalid response.",
+            ) from exc
 
-    try:
-        return validate_output(output_data)
-    except (TypeError, ValueError) as exc:
-        validation_reason = (
-            exc.reason_code
-            if isinstance(exc, GenerationOutputValidationError)
-            else "output_schema_invalid"
-        )
-        log_invalid_groq_response(
-            "generation_output_validation", validation_reason, exc
-        )
-        raise HTTPException(
-            status_code=502,
-            detail="The generation provider returned an invalid response.",
-        ) from exc
+        try:
+            return validate_output(output_data)
+        except GenerationOutputValidationError as exc:
+            log_invalid_groq_response(
+                "generation_output_validation", exc.reason_code, exc
+            )
+            if attempt == 0:
+                request_prompt = build_validation_retry_prompt(
+                    prompt, exc.reason_code
+                )
+                continue
+            raise HTTPException(
+                status_code=502,
+                detail="The generation provider returned an invalid response.",
+            ) from exc
+        except (TypeError, ValueError) as exc:
+            log_invalid_groq_response(
+                "generation_output_validation", "output_schema_invalid", exc
+            )
+            raise HTTPException(
+                status_code=502,
+                detail="The generation provider returned an invalid response.",
+            ) from exc
+
+    raise RuntimeError("Generation retry loop ended without a response")
 
 
 @app.post("/generate")

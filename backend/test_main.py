@@ -251,6 +251,98 @@ def test_api_generate_logs_safe_provider_failure_details(
     assert "test-key-not-a-secret" not in caplog.text
 
 
+def invalid_fragment_provider_content():
+    return json.dumps(
+        valid_output_data(
+            html=(
+                '<main><h1>PRIVATE_OUTPUT_MARKER</h1>'
+                '<a href="#missing">PRIVATE_OUTPUT_MARKER</a></main>'
+            )
+        )
+    )
+
+
+def test_api_generate_retries_invalid_output_once_and_succeeds(allow_generation, caplog):
+    first_client = MockGroqClient(
+        response=provider_response(content=invalid_fragment_provider_content())
+    )
+    second_client = MockGroqClient(response=provider_response())
+    with (
+        patch("backend.main.GROQ_API_KEY", "test-key-not-a-secret"),
+        patch(
+            "backend.main.httpx.AsyncClient",
+            side_effect=[first_client, second_client],
+        ) as async_client_factory,
+    ):
+        response = client.post("/api/generate", json=VALID_BRIEF)
+
+    assert response.status_code == 200
+    assert set(response.json()) == {"title", "html", "css", "js", "model"}
+    assert async_client_factory.call_count == 2
+    retry_prompt = second_client.request["json"]["messages"][1]["content"]
+    assert "Business name: Northline Coffee" in retry_prompt
+    assert "Validation reason code: html_broken_fragment_link" in retry_prompt
+    assert "Regenerate the complete website" in retry_prompt
+    assert "matching every in-page anchor link" in retry_prompt
+    assert "ensuring all IDs are unique" in retry_prompt
+    assert "PRIVATE_OUTPUT_MARKER" not in retry_prompt
+    assert "PRIVATE_OUTPUT_MARKER" not in caplog.text
+    assert "test-key-not-a-secret" not in caplog.text
+
+
+def test_api_generate_returns_safe_error_when_validation_retry_is_invalid(
+    allow_generation, caplog
+):
+    first_client = MockGroqClient(
+        response=provider_response(content=invalid_fragment_provider_content())
+    )
+    second_client = MockGroqClient(
+        response=provider_response(content=invalid_fragment_provider_content())
+    )
+    with (
+        patch("backend.main.GROQ_API_KEY", "test-key-not-a-secret"),
+        patch(
+            "backend.main.httpx.AsyncClient",
+            side_effect=[first_client, second_client],
+        ) as async_client_factory,
+    ):
+        response = client.post("/api/generate", json=VALID_BRIEF)
+
+    assert response.status_code == 502
+    assert response.json() == {
+        "error": "The generation provider returned an invalid response."
+    }
+    assert async_client_factory.call_count == 2
+    assert "PRIVATE_OUTPUT_MARKER" not in response.text
+    assert "PRIVATE_OUTPUT_MARKER" not in caplog.text
+    assert "test-key-not-a-secret" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("first_client", "expected_status"),
+    [
+        (MockGroqClient(error=httpx.ConnectError("synthetic transport detail")), 502),
+        (MockGroqClient(error=httpx.ReadTimeout("synthetic timeout detail")), 504),
+        (MockGroqClient(response=provider_response(status_code=429)), 429),
+    ],
+)
+def test_api_generate_does_not_retry_provider_failures(
+    first_client, expected_status, allow_generation
+):
+    unused_valid_client = MockGroqClient(response=provider_response())
+    with (
+        patch("backend.main.GROQ_API_KEY", "test-key-not-a-secret"),
+        patch(
+            "backend.main.httpx.AsyncClient",
+            side_effect=[first_client, unused_valid_client],
+        ) as async_client_factory,
+    ):
+        response = client.post("/api/generate", json=VALID_BRIEF)
+
+    assert response.status_code == expected_status
+    assert async_client_factory.call_count == 1
+
+
 @pytest.mark.parametrize(
     ("output_changes", "reason_code", "max_output_chars"),
     [
